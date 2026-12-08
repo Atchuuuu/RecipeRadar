@@ -1,8 +1,8 @@
 
 import 'package:flutter/material.dart';
 
-import '../data/recipe_data.dart';
 import '../models/recipe.dart';
+import '../services/recipe_api.dart';
 import 'recipe_detail_screen.dart';
 import '../widgets/recipe_card.dart';
 
@@ -21,29 +21,38 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String searchQuery = '';
-  String selectedCategory = 'All';
+  final TextEditingController searchController =
+      TextEditingController();
+
+  late Future<List<Recipe>> recipesFuture;
+
+  String searchQuery = 'chicken';
+
+  @override
+  void initState() {
+    super.initState();
+    recipesFuture = RecipeApi.searchRecipes(searchQuery);
+  }
+
+  void searchRecipes(String query) {
+    final value = query.trim();
+
+    if (value.isEmpty) return;
+
+    setState(() {
+      searchQuery = value;
+      recipesFuture = RecipeApi.searchRecipes(value);
+    });
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Get categories from recipe data
-    final categories = [
-      'All',
-      ...recipeList.map((recipe) => recipe.category).toSet(),
-    ];
-
-    // Apply search and category filters
-    final filteredRecipes = recipeList.where((recipe) {
-      final matchesSearch = recipe.name
-          .toLowerCase()
-          .contains(searchQuery.trim().toLowerCase());
-
-      final matchesCategory = selectedCategory == 'All' ||
-          recipe.category == selectedCategory;
-
-      return matchesSearch && matchesCategory;
-    }).toList();
-
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8F2),
       appBar: AppBar(
@@ -89,29 +98,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const SizedBox(height: 22),
 
-            // Search box
             TextField(
-              onChanged: (value) {
-                setState(() {
-                  searchQuery = value;
-                });
-              },
+              controller: searchController,
+              textInputAction: TextInputAction.search,
+              onSubmitted: searchRecipes,
               decoration: InputDecoration(
                 hintText: 'Search recipes...',
                 prefixIcon: const Icon(
                   Icons.search,
                   color: Colors.deepOrange,
                 ),
-                suffixIcon: searchQuery.isNotEmpty
-                    ? IconButton(
-                        onPressed: () {
-                          setState(() {
-                            searchQuery = '';
-                          });
-                        },
-                        icon: const Icon(Icons.close),
-                      )
-                    : null,
+                suffixIcon: IconButton(
+                  onPressed: () {
+                    searchController.clear();
+                    searchRecipes('chicken');
+                  },
+                  icon: const Icon(Icons.close),
+                ),
                 filled: true,
                 fillColor: Colors.white,
                 contentPadding:
@@ -125,9 +128,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const SizedBox(height: 20),
 
-            // Category heading
             const Text(
-              'Browse Categories',
+              'Search Recipes',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -137,64 +139,61 @@ class _HomeScreenState extends State<HomeScreen> {
 
             const SizedBox(height: 12),
 
-            // Category filter chips
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: categories.map((category) {
-                  final isSelected =
-                      selectedCategory == category;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: ChoiceChip(
-                      label: Text(category),
-                      selected: isSelected,
-                      onSelected: (selected) {
-                        setState(() {
-                          selectedCategory = category;
-                        });
-                      },
-                      selectedColor: Colors.deepOrange,
-                      backgroundColor: Colors.white,
-                      labelStyle: TextStyle(
-                        color: isSelected
-                            ? Colors.white
-                            : Colors.black87,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        side: BorderSide(
-                          color: isSelected
-                              ? Colors.deepOrange
-                              : Colors.grey.shade300,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Recipe count
-            Text(
-              'Explore Recipes (${filteredRecipes.length})',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF333333),
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            // Recipe grid
             Expanded(
-              child: filteredRecipes.isEmpty
-                  ? const Center(
+              child: FutureBuilder<List<Recipe>>(
+                future: recipesFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState ==
+                      ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: Colors.deepOrange,
+                      ),
+                    );
+                  }
+
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.wifi_off,
+                            size: 60,
+                            color: Colors.grey,
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Something went wrong!',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'Please check your internet connection.',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 15),
+                          ElevatedButton(
+                            onPressed: () {
+                              setState(() {
+                                recipesFuture =
+                                    RecipeApi.searchRecipes(searchQuery);
+                              });
+                            },
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  final recipes = snapshot.data ?? [];
+
+                  if (recipes.isEmpty) {
+                    return const Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -214,57 +213,76 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           SizedBox(height: 6),
                           Text(
-                            'Try another search or category.',
+                            'Try another recipe name.',
                             style: TextStyle(color: Colors.grey),
                           ),
                         ],
                       ),
-                    )
-                  : GridView.builder(
-                      itemCount: filteredRecipes.length,
-                      gridDelegate:
-                          SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount:
-                            MediaQuery.of(context).size.width > 700
-                                ? 4
-                                : 2,
-                        crossAxisSpacing: 15,
-                        mainAxisSpacing: 15,
-                        childAspectRatio: 0.75,
+                    );
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Explore Recipes (${recipes.length})',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF333333),
+                        ),
                       ),
-                      itemBuilder: (context, index) {
-                        final Recipe recipe =
-                            filteredRecipes[index];
+                      const SizedBox(height: 15),
+                      Expanded(
+                        child: GridView.builder(
+                          itemCount: recipes.length,
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount:
+                                MediaQuery.of(context).size.width > 700
+                                    ? 4
+                                    : 2,
+                            crossAxisSpacing: 15,
+                            mainAxisSpacing: 15,
+                            childAspectRatio: 0.75,
+                          ),
+                          itemBuilder: (context, index) {
+                            final recipe = recipes[index];
 
-                        final bool isFavourite =
-                            widget.favourites.any(
-                          (item) => item.id == recipe.id,
-                        );
+                            final isFavourite =
+                                widget.favourites.any(
+                              (item) => item.id == recipe.id,
+                            );
 
-                        return RecipeCard(
-                          recipe: recipe,
-                          isFavourite: isFavourite,
-                          onFavouriteTap: () {
-                            widget.onFavouriteToggle(recipe);
-                          },
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    RecipeDetailScreen(
-                                  recipe: recipe,
-                                  isFavourite: isFavourite,
-                                  onFavouriteToggle: () {
-                                    widget.onFavouriteToggle(recipe);
-                                  },
-                                ),
-                              ),
+                            return RecipeCard(
+                              recipe: recipe,
+                              isFavourite: isFavourite,
+                              onFavouriteTap: () {
+                                widget.onFavouriteToggle(recipe);
+                              },
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        RecipeDetailScreen(
+                                      recipe: recipe,
+                                      isFavourite: isFavourite,
+                                      onFavouriteToggle: () {
+                                        widget.onFavouriteToggle(recipe);
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
                             );
                           },
-                        );
-                      },
-                    ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ],
         ),

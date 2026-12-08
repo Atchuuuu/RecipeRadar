@@ -19,8 +19,7 @@ class RecipeDetailScreen extends StatefulWidget {
       _RecipeDetailScreenState();
 }
 
-class _RecipeDetailScreenState
-    extends State<RecipeDetailScreen> {
+class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   late bool isFavourite;
 
   @override
@@ -40,6 +39,7 @@ class _RecipeDetailScreenState
   @override
   Widget build(BuildContext context) {
     final recipe = widget.recipe;
+    final isNetworkImage = recipe.imageUrl.startsWith('http');
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF8F2),
@@ -57,21 +57,34 @@ class _RecipeDetailScreenState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Recipe Image and Favourite Button
             Stack(
               children: [
-                Image.asset(
-                  recipe.imageUrl,
-                  height: 270,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const SizedBox(
-                      height: 270,
-                      child: Icon(Icons.restaurant, size: 70),
-                    );
-                  },
-                ),
+                isNetworkImage
+                    ? Image.network(
+                        recipe.imageUrl,
+                        height: 270,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const SizedBox(
+                            height: 270,
+                            child: Icon(Icons.restaurant, size: 70),
+                          );
+                        },
+                      )
+                    : Image.asset(
+                        recipe.imageUrl,
+                        height: 270,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const SizedBox(
+                            height: 270,
+                            child: Icon(Icons.restaurant, size: 70),
+                          );
+                        },
+                      ),
+
                 Positioned(
                   top: 15,
                   right: 15,
@@ -96,7 +109,6 @@ class _RecipeDetailScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Recipe Name
                   Center(
                     child: Text(
                       recipe.name,
@@ -111,7 +123,6 @@ class _RecipeDetailScreenState
 
                   const SizedBox(height: 12),
 
-                  // Category and Area
                   Center(
                     child: Wrap(
                       spacing: 10,
@@ -122,8 +133,7 @@ class _RecipeDetailScreenState
                             size: 18,
                           ),
                           label: Text(recipe.category),
-                          backgroundColor:
-                              Colors.deepOrange.shade50,
+                          backgroundColor: Colors.deepOrange.shade50,
                         ),
                         Chip(
                           avatar: const Icon(
@@ -131,8 +141,7 @@ class _RecipeDetailScreenState
                             size: 18,
                           ),
                           label: Text(recipe.area),
-                          backgroundColor:
-                              Colors.orange.shade50,
+                          backgroundColor: Colors.orange.shade50,
                         ),
                       ],
                     ),
@@ -140,7 +149,6 @@ class _RecipeDetailScreenState
 
                   const SizedBox(height: 25),
 
-                  // Ingredients Section
                   const Text(
                     'Ingredients',
                     style: TextStyle(
@@ -176,7 +184,6 @@ class _RecipeDetailScreenState
 
                   const SizedBox(height: 25),
 
-                  // Cooking Instructions
                   const Text(
                     'Cooking Instructions',
                     style: TextStyle(

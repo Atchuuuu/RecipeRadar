@@ -18,6 +18,8 @@ class RecipeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isNetworkImage = recipe.imageUrl.startsWith('http');
+
     return GestureDetector(
       onTap: onTap,
       child: Card(
@@ -34,16 +36,27 @@ class RecipeCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.asset(
-                    recipe.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return const Icon(
-                        Icons.restaurant,
-                        size: 50,
-                      );
-                    },
-                  ),
+                  isNetworkImage
+                      ? Image.network(
+                          recipe.imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Icon(
+                              Icons.restaurant,
+                              size: 50,
+                            );
+                          },
+                        )
+                      : Image.asset(
+                          recipe.imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Icon(
+                              Icons.restaurant,
+                              size: 50,
+                            );
+                          },
+                        ),
 
                   Positioned(
                     top: 5,
@@ -74,6 +87,8 @@ class RecipeCard extends StatelessWidget {
                     Text(
                       recipe.name,
                       textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
