@@ -5,11 +5,15 @@ import '../models/recipe.dart';
 class RecipeCard extends StatelessWidget {
   final Recipe recipe;
   final VoidCallback onTap;
+  final bool isFavourite;
+  final VoidCallback onFavouriteTap;
 
   const RecipeCard({
     super.key,
     required this.recipe,
     required this.onTap,
+    required this.isFavourite,
+    required this.onFavouriteTap,
   });
 
   @override
@@ -27,17 +31,40 @@ class RecipeCard extends StatelessWidget {
           children: [
             SizedBox(
               height: 140,
-              child: Image.network(
-                recipe.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const Icon(
-                    Icons.restaurant,
-                    size: 50,
-                  );
-                },
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    recipe.imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Icon(
+                        Icons.restaurant,
+                        size: 50,
+                      );
+                    },
+                  ),
+
+                  Positioned(
+                    top: 5,
+                    right: 5,
+                    child: IconButton(
+                      onPressed: onFavouriteTap,
+                      icon: Icon(
+                        isFavourite
+                            ? Icons.favorite
+                            : Icons.favorite_border,
+                        color: Colors.red,
+                      ),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
+
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(10),
@@ -55,7 +82,9 @@ class RecipeCard extends StatelessWidget {
                     const SizedBox(height: 5),
                     Text(
                       recipe.category,
-                      style: const TextStyle(color: Colors.grey),
+                      style: const TextStyle(
+                        color: Colors.grey,
+                      ),
                     ),
                   ],
                 ),

@@ -1,5 +1,6 @@
+
 import 'package:flutter/material.dart';
-import 'screens/home_screen.dart';
+import 'screens/main_navigation_screen.dart';
 
 void main() {
   runApp(const RecipeRadarApp());
@@ -13,13 +14,15 @@ class RecipeRadarApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'RecipeRadar',
+
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.deepOrange,
         ),
         useMaterial3: true,
       ),
-      home: const HomeScreen(),
+
+      home: const MainNavigationScreen(),
     );
   }
 }
